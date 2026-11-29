@@ -2449,7 +2449,11 @@ async function loadVariance() {
   if (!body) return;
   body.innerHTML = '<div style="padding:20px;color:var(--text-muted)">Loading…</div>';
   try {
-    varianceHistory = await sbFetch('/rest/v1/count_history?select=item_id,on_hand,counted_at,session_date&order=counted_at.asc&limit=5000');
+    // Newest first, then reversed. Supabase/PostgREST caps a response at 1000 rows
+    // regardless of the limit asked for, so ordering ascending returned the OLDEST
+    // 1000 counts and the period dropdown silently stopped in October while fresh
+    // counts sat unread. Descending guarantees the recent sessions are the ones kept.
+    varianceHistory = (await sbFetch('/rest/v1/count_history?select=item_id,on_hand,counted_at,session_date&order=counted_at.desc&limit=5000')).reverse();
     if (!receivedRows.length) {
       receivedRows = await sbFetch('/rest/v1/received_items?select=*&order=delivery_date.desc,item_name.asc&limit=500');
     }
